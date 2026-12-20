@@ -10,6 +10,11 @@
  *   src    optional: full URL of any single-file HTML game (skips the lookup).
  *   base   optional: override the folder games are loaded from.
  *   lazy   optional: only start loading once the element scrolls into view.
+ *   nocache optional: always refetch the game file, ignoring the browser cache.
+ *
+ * Methods
+ *   el.reload()   refetch the game file ignoring the cache (handy after editing it).
+ *                 Note: jsDelivr itself caches @master for hours; purge it or pin a commit.
  *
  * Size it with CSS (default is 100% wide, 600px tall):
  *   ub-g { height: 80vh; }
@@ -45,11 +50,11 @@
     return null;
   }
 
-  async function fetchHtml(urls) {
+  async function fetchHtml(urls, cache) {
     let lastErr;
     for (const url of urls) {
       try {
-        const r = await fetch(url, { mode: 'cors', credentials: 'omit' });
+        const r = await fetch(url, { mode: 'cors', credentials: 'omit', cache: cache || 'default' });
         if (!r.ok) throw new Error(`HTTP ${r.status} for ${url}`);
         // Read as text and feed it to the iframe via srcdoc. (A blob: URL would work too,
         // but relative URLs inside the game can't resolve against a blob: base and throw.)
@@ -114,7 +119,11 @@
       this._msg.hidden = !text;
     }
 
-    async load() {
+    // Fetch the game file again, ignoring the browser cache (use after editing a file).
+    reload() { return this.load({ fresh: true }); }
+
+    async load(opts) {
+      const fresh = !!(opts && opts.fresh) || this.hasAttribute('nocache');
       const token = ++this._token;
       const game = this.getAttribute('game');
       const src = this.getAttribute('src');
@@ -135,8 +144,9 @@
 
       this._show('Loading' + (game ? ' ' + game : '') + '…');
       try {
-        const html = await fetchHtml(urls);
+        const html = await fetchHtml(urls, fresh ? 'reload' : 'default');
         if (token !== this._token) return; // superseded or removed
+        this._frame.removeAttribute('srcdoc'); // forces a real reload even if the text is identical
         this._frame.srcdoc = html;
         this._show('');
         this.dispatchEvent(new CustomEvent('ub-load', { detail: { game, urls } }));

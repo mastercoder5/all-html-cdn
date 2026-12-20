@@ -12,6 +12,24 @@ The downside of inlining everything is the file size. If you're running the file
 
 <br>
 
+# Use as a CDN (`<ub-g>`)
+
+Embed any game on your own page with one script and one tag:
+
+```html
+<script src="https://cdn.jsdelivr.net/gh/mastercoder5/all-html-cdn@master/ub-g.js"></script>
+<ub-g game="cookieclicker"></ub-g>
+```
+
+- `game` ignores case, spaces, dashes and punctuation (`cookieclicker`, `cookie-clicker`, `Cookie Clicker`). A unique partial name like `cookie` also works.
+- Optional attributes: `lazy` (load when scrolled into view), `src` (any single-file HTML game URL), `base` (load from your own copy of `offline/`).
+- Size it with CSS: `ub-g { height: 80vh; }` (default is 100% wide, 600px tall).
+- Events: `ub-load` and `ub-error`. `UBG.games()` lists every available name.
+- Games over 20 MB are loaded from raw.githubusercontent.com because jsDelivr refuses larger files.
+- After adding or removing a game in `offline/`, run `python3 ub-g-build.py` to refresh the lookup table.
+
+<br>
+
 # For **Chromebooks** - See [chromeOS.md](methods/chromeOS.md)
 
 
